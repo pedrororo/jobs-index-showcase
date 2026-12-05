@@ -1,7 +1,7 @@
 # Jobs Index: case study
 
 A job-market data pipeline I designed and run on my own. Every day it collects
-1M+ open job postings from 30K+ companies (job boards, Brazilian job portals,
+1.3M+ open job postings from 30K+ companies (job boards, Brazilian job portals,
 public APIs and 11,000+ company career boards and feeds), tracks each posting
 over time, and publishes a free, searchable site.
 
@@ -245,7 +245,7 @@ The other rows say when they were measured.
 | | |
 | --- | --- |
 | Career boards and feeds | 11,000+ across 50+ sources, including 25+ ATS platforms (about 5,000 boards added in two weeks, in 10 screened batches) |
-| Open jobs per daily run | 1M+ (1,071,514 on 2026-12-01) from 30K+ companies |
+| Open jobs per daily run | 1.3M+ live postings (1,523,189 on 2026-12-05, 1,094,204 of them posted in the last 90 days) from 30K+ companies |
 | Daily run (late October) | about 2 h 20 min for ~427k jobs, peak RAM ~4 GB on the VM |
 | Peak memory after streaming | 2.81 GB at 232k jobs, down from 5.05 GB at 171k |
 | Alert job memory | 8.2 GB → 2.4 GB after streaming the Parquet export in batches |
