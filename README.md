@@ -82,7 +82,8 @@ flowchart LR
     CFG --> F
 
     H --> BR[(Bronze Parquet<br/>one file per run)]
-    BR --> DBT[dbt: silver and gold<br/>DuckDB or Databricks]
+    BR --> DBT[dbt on DuckDB:<br/>silver and gold]
+    BR -.->|optional| DBX[Databricks job:<br/>SQL copy of the models]
     DBT --> GOLD[(Gold: daily lifecycle,<br/>Kaplan-Meier time to close)]
 
     Q -->|run looks healthy| SITE[Static site build<br/>versioned JSON shards]
@@ -142,17 +143,18 @@ returned, closed, reopened. The current state keeps `first_seen_at`,
 **Cost.** Storage grows every day, and local runs and CI runs keep separate
 states, so they describe two different histories and must not be mixed.
 
-### 3. Bronze → dbt silver and gold, on DuckDB or Databricks
+### 3. Bronze → dbt silver and gold on DuckDB, plus an optional Databricks job
 
 Each run's events become one immutable Parquet file (bronze). A dbt project
 builds silver (events with the reason a job opened, an SCD Type 2 history of
 every job, latest attributes) and gold (daily new postings and closures, time
-to close). The same models have two targets: DuckDB, which builds the
-lakehouse in every daily run (and locally and in CI, in seconds), and Databricks
-(Unity Catalog, Auto Loader, incremental SCD2 with `MERGE`, a job defined as an
-Asset Bundle), an optional job since late November. Dialect differences live in six
-adapter-dispatch macros. The models, the data model and the tests are in
-[`dbt/`](dbt), runnable on fake data.
+to close). dbt builds the lakehouse on DuckDB in every daily run (and locally
+and in CI, in seconds). Since late November an optional Databricks job (Unity
+Catalog, Auto Loader, incremental SCD2 with `MERGE`, a job defined as an Asset
+Bundle) runs a SQL copy of the models. The dbt project already has a Databricks
+target, with the dialect differences in adapter-dispatch macros, but the job
+doesn't use it yet (see **Cost** below). The models, the data model and the
+tests are in [`dbt/`](dbt), runnable on fake data.
 
 **Why dbt.** The models used to be SQL strings rendered from Python, run in a
 hard-coded order, fully rebuilt every day, with a second copy for Databricks.
