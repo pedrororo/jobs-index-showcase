@@ -1,11 +1,21 @@
 # Jobs Index: case study
 
+[![sample and dbt build](https://github.com/pedrororo/jobs-index-showcase/actions/workflows/sample.yml/badge.svg?branch=main)](https://github.com/pedrororo/jobs-index-showcase/actions/workflows/sample.yml)
+
 A job-market data pipeline I designed and run on my own. Every day it collects
-1.3M+ open job postings from 30K+ companies (job boards, Brazilian job portals,
-public APIs and 11,000+ company career boards and feeds), tracks each posting
-over time, and publishes a free, searchable site.
+1.5M+ live job postings from 34K+ companies (company career boards on 30+
+applicant tracking systems, job boards, public APIs and Brazilian job portals:
+50+ sources in all), tracks each posting over time, and publishes a free,
+searchable site of the 1.1M+ posted in the last 90 days.
 
 **Live site → [pedrororo.github.io/remote-jobs-index](https://pedrororo.github.io/remote-jobs-index/)** (rebuilt every day)
+
+Run the real dbt models on fake data, as CI does on every push:
+
+```bash
+pip install -r dbt/requirements.txt
+python dbt/export_bronze.py && (cd dbt && dbt build --profiles-dir .)   # 10 models, 19 data tests, 2 unit tests
+```
 
 This repository is a write-up, not the pipeline. The pipeline code lives in a
 private repository because its company and board lists are the result of
@@ -137,9 +147,10 @@ states, so they describe two different histories and must not be mixed.
 Each run's events become one immutable Parquet file (bronze). A dbt project
 builds silver (events with the reason a job opened, an SCD Type 2 history of
 every job, latest attributes) and gold (daily new postings and closures, time
-to close). The same models run on two targets: DuckDB locally and in CI, in
-seconds, and Databricks (Unity Catalog, Auto Loader, incremental SCD2 with
-`MERGE`, a job defined as an Asset Bundle). Dialect differences live in six
+to close). The same models have two targets: DuckDB, which builds the
+lakehouse in every daily run (and locally and in CI, in seconds), and Databricks
+(Unity Catalog, Auto Loader, incremental SCD2 with `MERGE`, a job defined as an
+Asset Bundle), an optional job since late November. Dialect differences live in six
 adapter-dispatch macros. The models, the data model and the tests are in
 [`dbt/`](dbt), runnable on fake data.
 
@@ -244,13 +255,14 @@ The other rows say when they were measured.
 
 | | |
 | --- | --- |
-| Career boards and feeds | 11,000+ across 50+ sources, including 25+ ATS platforms (about 5,000 boards added in two weeks, in 10 screened batches) |
-| Open jobs per daily run | 1.3M+ live postings (1,523,189 on 2026-12-05, 1,094,204 of them posted in the last 90 days) from 30K+ companies |
+| Sources | 50+, including 30+ applicant tracking systems; 14,000+ company career boards configured on 2026-12-05 (about 5,000 of them added in two weeks, in 10 screened batches) |
+| Live postings per daily run | 1.5M+ (1,568,500 on 2026-12-09): every posting still listed at its source |
+| Published on the site | 1.1M+ posted in the last 90 days (1,136,803 on 2026-12-09) from 34K+ companies (34,493) in 100+ countries (102) |
 | Daily run (late October) | about 2 h 20 min for ~427k jobs, peak RAM ~4 GB on the VM |
 | Peak memory after streaming | 2.81 GB at 232k jobs, down from 5.05 GB at 171k |
 | Alert job memory | 8.2 GB → 2.4 GB after streaming the Parquet export in batches |
 | Lakehouse verification | 0 differing rows across six tables, DuckDB vs old SQL |
-| Tests | 500+ automated tests on every push, 19 dbt data tests, Kaplan-Meier unit tests |
+| Tests | 600+ automated tests on every push (618 on 2026-12-08), 19 dbt data tests, Kaplan-Meier unit tests |
 | Cost | $0 a month |
 
 ## What failed, and how I fixed it
