@@ -59,6 +59,10 @@ def base_title(title):
 def build_rows(tracker, runs):
     latest = {}  # job_id -> latest listed row
     events, attributes, health_rows = [], [], []
+    misses = defaultdict(int)
+    events_by_run = defaultdict(list)
+    for event in tracker.events:
+        events_by_run[event["at"]].append(event)
 
     for run_at, rows_by_source, health in runs:
         run_id = run_at.strftime("%Y%m%dT%H%M")
@@ -85,22 +89,21 @@ def build_rows(tracker, runs):
                     "posted_at": None, "classification_confidence": "0.9", "export_at": run_at,
                 })
 
-    misses = defaultdict(int)
-    for i, e in enumerate(tracker.events):
-        row = latest[e["job_id"]]
-        run_at = e["at"]
-        misses[e["job_id"]] = misses[e["job_id"]] + 1 if e["event"] == "JOB_MISSING" else 0
-        events.append({
-            "event_id": f"evt-{i:06d}", "run_id": run_at.replace("-", "").replace(":", "")[:13],
-            "event_at": run_at, "collection_date": run_at[:10], "event_type": e["event"],
-            "job_tracking_id": e["job_id"], "open_reason": e.get("open_reason"),
-            "collector": row["source"], "company_key": row["company"].lower(),
-            "company": row["company"], "title": row["title"],
-            "link": f"https://example.com/{row['source']}/{row['external_id']}",
-            "changed_fields": ["title"] if e["event"] == "JOB_UPDATED" else None,
-            "field_changed": "title" if e["event"] == "JOB_UPDATED" else None,
-            "missing_count": misses[e["job_id"]] or None, "hours_missing": None,
-        })
+        # Missing and closed jobs keep their last listing from an earlier run.
+        for e in events_by_run[run_at.isoformat()]:
+            row = latest[e["job_id"]]
+            misses[e["job_id"]] = misses[e["job_id"]] + 1 if e["event"] == "JOB_MISSING" else 0
+            events.append({
+                "event_id": f"evt-{len(events):06d}", "run_id": run_id,
+                "event_at": e["at"], "collection_date": e["at"][:10], "event_type": e["event"],
+                "job_tracking_id": e["job_id"], "open_reason": e.get("open_reason"),
+                "collector": row["source"], "company_key": row["company"].lower(),
+                "company": row["company"], "title": row["title"],
+                "link": f"https://example.com/{row['source']}/{row['external_id']}",
+                "changed_fields": ["title"] if e["event"] == "JOB_UPDATED" else None,
+                "field_changed": "title" if e["event"] == "JOB_UPDATED" else None,
+                "missing_count": misses[e["job_id"]] or None, "hours_missing": None,
+            })
 
     state = []
     for job_id, rec in tracker.state.items():

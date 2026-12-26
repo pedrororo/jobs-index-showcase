@@ -51,3 +51,14 @@ models:
           - accepted_values:
               arguments:
                 values: [OPEN, POSSIBLY_CLOSED, CLOSED]
+
+  - name: silver_job_history_gaps
+    description: State/version mismatches and IDs outside the available event history. Pre-archive rows retain their state.
+    columns:
+      - name: job_tracking_id
+        data_tests: [unique, not_null]
+      - name: issue
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [PRE_ARCHIVE, STATUS_MISMATCH]

@@ -81,9 +81,9 @@ SELECT
     max(c.days_open) AS max_days_observed,
     -- NULL until some job in the group has been followed that long.
     CASE WHEN max(c.days_open) >= 7
-        THEN round(min(c.survival) FILTER (WHERE c.days_open <= 7), 3) END AS share_open_after_7d,
+        THEN round(coalesce(min(c.survival) FILTER (WHERE c.days_open <= 7), 1.0), 3) END AS share_open_after_7d,
     CASE WHEN max(c.days_open) >= 30
-        THEN round(min(c.survival) FILTER (WHERE c.days_open <= 30), 3) END AS share_open_after_30d
+        THEN round(coalesce(min(c.survival) FILTER (WHERE c.days_open <= 30), 1.0), 3) END AS share_open_after_30d
 FROM curve c
 LEFT JOIN closed_only co
   ON co.dimension = c.dimension AND co.value IS NOT DISTINCT FROM c.value

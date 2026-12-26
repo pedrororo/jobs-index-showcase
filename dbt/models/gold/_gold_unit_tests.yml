@@ -65,3 +65,19 @@ unit_tests:
       rows:
         - {dimension: all, value: all, jobs: 1}
         - {dimension: collector, value: a, jobs: 1}
+
+  - name: survival_before_first_endpoint_is_one
+    model: gold_time_to_close
+    given:
+      - input: ref('silver_job_events')
+        rows:
+          - {job_tracking_id: long, event_type: JOB_OPENED, open_reason: NEW_POSTING}
+      - input: ref('silver_job_attributes')
+        rows: []
+      - input: ref('stg_job_state')
+        rows:
+          - {job_tracking_id: long, collector: test, status: OPEN, first_seen_at: "2026-03-01 00:00:00", last_seen_at: "2026-04-10 00:00:00"}
+    expect:
+      rows:
+        - {dimension: all, value: all, share_open_after_7d: 1.0, share_open_after_30d: 1.0}
+        - {dimension: collector, value: test, share_open_after_7d: 1.0, share_open_after_30d: 1.0}

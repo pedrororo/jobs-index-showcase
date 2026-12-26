@@ -1,16 +1,16 @@
 # dbt project: the real lakehouse models, on fake data
 
-These are the dbt models, macros and tests that run in the private pipeline,
-copied as they are. Only two things differ: `profiles.yml` reads every
-Databricks setting from the environment, and bronze is written by
-[`export_bronze.py`](export_bronze.py) from the fake job market in
-[`../sample`](../sample) instead of by the daily run.
+These are the dbt models, macros and tests of the private pipeline, on fake
+bronze data that [`export_bronze.py`](export_bronze.py) writes from
+[`../sample`](../sample). Some later pipeline changes are not copied here:
+extra volume checks and memory tuning that only matter at full scale.
+`profiles.yml` reads every Databricks setting from the environment.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r dbt/requirements.txt
 python dbt/export_bronze.py                         # 30 fake runs -> dbt/lakehouse/bronze
-cd dbt && dbt build --profiles-dir .                # 10 models, 19 data tests, 2 unit tests
+cd dbt && dbt build --profiles-dir .                # 11 models, 37 data tests, 3 unit tests
 ```
 
 Run `dbt build` twice: the second run takes the incremental path of the
@@ -31,6 +31,7 @@ flowchart LR
   subgraph silver
     SE[silver_job_events]
     SH[silver_job_history_scd2]
+    SG[silver_job_history_gaps]
     SA[silver_job_attributes]
   end
   subgraph gold
@@ -40,6 +41,9 @@ flowchart LR
   end
   E --> SE --> SH
   S --> SE
+  S --> SG
+  SE --> SG
+  SH --> SG
   SE --> GL
   A --> SA --> GT
   S --> GT
@@ -54,6 +58,7 @@ names and types the silver models rely on, whatever extra columns bronze has.
 | --- | --- | --- |
 | `silver_job_events` | one lifecycle event | Why did a job open (`BASELINE`, `NEW_COHORT`, `NEW_POSTING`, `BACKFILL`), and was a close reliable (missing ≥ 36 h)? |
 | `silver_job_history_scd2` | job × version | What did a job look like at time T? Incremental; `MERGE` on Databricks, `delete+insert` on DuckDB |
+| `silver_job_history_gaps` | job with a gap | Which jobs lack a state or history record, or have conflicting statuses? The complete sample has no gaps. |
 | `silver_job_attributes` | job (SCD Type 1) | The latest classification: role family, seniority, remote scope |
 | `gold_daily_lifecycle` | day | New postings vs coverage changes (new sources, baseline loads), closures, reopenings |
 | `gold_time_to_close` | dimension × value | Kaplan-Meier median days open (open jobs right-censored) next to the biased closed-only median |
@@ -71,6 +76,9 @@ names and types the silver models rely on, whatever extra columns bronze has.
 | `title`, `company`, `collector`, `company_key`, `link`, `run_id` | The attributes as of that version |
 
 Point-in-time query: `valid_from <= T AND (valid_to IS NULL OR valid_to > T)`.
+
+When a run arrives late, the incremental model recalculates version numbers
+and time ranges for the affected jobs.
 
 ## What the fake data shows
 
@@ -92,10 +100,12 @@ that have already closed, so it leaves out the ones that stay open longest.
 
 ## Tests
 
-- **Data tests (19):** keys and not-null; one current SCD2 version per job;
-  contiguous versions; every run that changed something is in the history;
-  Kaplan-Meier counts add up.
-- **Unit tests (2):** Kaplan-Meier counts still-open jobs; role families only
-  cover jobs first seen after attributes were captured.
+- **37 data tests** check keys, required fields, state chronology, run health
+  and Kaplan-Meier counts. History checks cover one version per job and run
+  with changes, contiguous versions, one current version per job, title
+  changes and agreement with job state.
+- **3 unit tests** check that Kaplan-Meier counts still-open jobs, survival
+  starts at 100% before the first endpoint, and role families only cover
+  jobs first seen after attributes were captured.
 - **Cross-engine macros** ([`macros/cross_db.sql`](macros/cross_db.sql)): the
   six places where DuckDB and Spark SQL differ, dispatched per target.

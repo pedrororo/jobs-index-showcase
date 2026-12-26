@@ -14,7 +14,7 @@ Run the real dbt models on fake data, as CI does on every push:
 
 ```bash
 pip install -r dbt/requirements.txt
-python dbt/export_bronze.py && (cd dbt && dbt build --profiles-dir .)   # 10 models, 19 data tests, 2 unit tests
+python dbt/export_bronze.py && (cd dbt && dbt build --profiles-dir .)   # 11 models, 37 data tests, 3 unit tests
 ```
 
 This repository is a write-up, not the pipeline. The pipeline code lives in a
@@ -158,7 +158,7 @@ tests are in [`dbt/`](dbt), runnable on fake data.
 
 **Why dbt.** The models used to be SQL strings rendered from Python, run in a
 hard-coded order, fully rebuilt every day, with a second copy for Databricks.
-dbt gave lineage, incremental models and tests next to the models: 19 data
+dbt gave lineage, incremental models and tests next to the models: data
 tests (keys, one current version per job, contiguous versions, every run
 present) and unit tests. Before deleting the old SQL I compared every table in
 both directions with `EXCEPT ALL`: **0 differing rows** across six tables
@@ -166,9 +166,9 @@ both directions with `EXCEPT ALL`: **0 differing rows** across six tables
 
 **Cost.** The Databricks job still runs a hand-written SQL copy of the models,
 so a gold change is made twice, with a script that checks both engines agree.
-Moving the job onto `dbt build --target databricks` is the next step. A
-backfill older than the table is detected by a test, not handled
-automatically.
+Moving the job onto `dbt build --target databricks` is the next step. The dbt
+history model now handles a run that arrives late; the Databricks copy does
+not yet.
 
 ### 4. Kaplan-Meier for "how long does a job stay open"
 
@@ -338,8 +338,8 @@ See [sample/README.md](sample/README.md).
 ## The dbt project
 
 [`dbt/`](dbt) holds the pipeline's real dbt models and tests. The fake market
-from the sample is written out as bronze Parquet, and `dbt build` runs all 10
-models, 19 data tests and 2 unit tests on DuckDB in about a second:
+from the sample is written out as bronze Parquet, and `dbt build` runs all 11
+models, 37 data tests and 3 unit tests on DuckDB in a few seconds:
 
 ```bash
 pip install -r dbt/requirements.txt
