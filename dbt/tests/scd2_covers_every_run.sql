@@ -1,9 +1,16 @@
--- Every run that changed a job's status is in the history. A failure after an
--- incremental run means an older run arrived late (a backfill): rebuild with
--- dbt build --full-refresh --select silver_job_history_scd2.
-SELECT DISTINCT e.run_id
-FROM {{ ref('silver_job_events') }} e
-WHERE e.event_type IN ('JOB_OPENED', 'JOB_UPDATED', 'JOB_REOPENED', 'JOB_RETURNED', 'JOB_MISSING', 'JOB_CLOSED')
-  AND NOT EXISTS (
-      SELECT 1 FROM {{ ref('silver_job_history_scd2') }} h WHERE h.run_id = e.run_id
-  )
+-- Multiple event types in one run produce exactly one job version.
+WITH expected AS (
+    SELECT DISTINCT job_tracking_id, run_id
+    FROM {{ ref('silver_job_events') }}
+    WHERE event_type IN ('JOB_OPENED','JOB_UPDATED','JOB_REOPENED','JOB_RETURNED','JOB_MISSING','JOB_CLOSED')
+),
+actual AS (
+    SELECT job_tracking_id, run_id, count(*) AS versions
+    FROM {{ ref('silver_job_history_scd2') }}
+    GROUP BY job_tracking_id, run_id
+)
+SELECT coalesce(e.job_tracking_id, a.job_tracking_id) AS job_tracking_id,
+       coalesce(e.run_id, a.run_id) AS run_id, a.versions
+FROM expected e FULL OUTER JOIN actual a
+  ON a.job_tracking_id = e.job_tracking_id AND a.run_id = e.run_id
+WHERE e.run_id IS NULL OR a.versions IS NULL OR a.versions <> 1

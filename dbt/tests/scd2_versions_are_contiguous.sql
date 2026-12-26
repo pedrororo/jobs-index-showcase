@@ -8,6 +8,7 @@ WITH ordered AS (
 )
 SELECT job_tracking_id, version
 FROM ordered
-WHERE version <> expected_version
+WHERE version IS DISTINCT FROM expected_version
+   OR is_current IS DISTINCT FROM (valid_to IS NULL)
    OR valid_to IS DISTINCT FROM next_valid_from
    OR (valid_to IS NOT NULL AND valid_to <= valid_from)
