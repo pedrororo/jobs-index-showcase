@@ -1,6 +1,6 @@
 # Sample: lifecycle snapshots and Kaplan-Meier on fake data
 
-A small version of two ideas from the Jobs Index pipeline. Everything here is
+A small version of two ideas from the JobsIndex pipeline. Everything here is
 made up: "Fake Company 01" to "25", one fake ATS board and one fake RSS feed.
 Python 3.10+, standard library only (SQLite for the SQL).
 

@@ -1,9 +1,9 @@
-# Jobs Index: case study
+# JobsIndex: case study
 
 [![sample and dbt build](https://github.com/pedrororo/jobs-index-showcase/actions/workflows/sample.yml/badge.svg?branch=main)](https://github.com/pedrororo/jobs-index-showcase/actions/workflows/sample.yml)
 
 A job-market data pipeline I designed and run on my own. Every day it collects
-1.5M+ live job postings from 34K+ companies (company career boards on 30+
+1.5M+ live job postings from 30K+ companies (company career boards on 30+
 applicant tracking systems, job boards, public APIs and Brazilian job portals:
 50+ sources in all), tracks each posting over time, and publishes a free,
 searchable site of the 1.1M+ posted in the last 90 days.
@@ -259,7 +259,7 @@ The other rows say when they were measured.
 | --- | --- |
 | Sources | 50+, including 30+ applicant tracking systems; 14,000+ company career boards configured on 2026-12-05 (about 5,000 of them added in two weeks, in 10 screened batches) |
 | Live postings per daily run | 1.5M+ (1,568,500 on 2026-12-09): every posting still listed at its source |
-| Published on the site | 1.1M+ posted in the last 90 days (1,136,803 on 2026-12-09) from 34K+ companies (34,493) in 100+ countries (102) |
+| Published on the site | 1.1M+ posted in the last 90 days (1,136,803 on 2026-12-09) from 30K+ companies (34,493) in 100+ countries (102) |
 | Daily run (late October) | about 2 h 20 min for ~427k jobs, peak RAM ~4 GB on the VM |
 | Peak memory after streaming | 2.81 GB at 232k jobs, down from 5.05 GB at 171k |
 | Alert job memory | 8.2 GB → 2.4 GB after streaming the Parquet export in batches |
